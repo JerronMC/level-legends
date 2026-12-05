@@ -1,1 +1,1 @@
-{"name":"level-legends","version":"1.0.0","main":"server.js","scripts":{"start":"node server.js"},"dependencies":{"ws":"^8.18.0"}}
+{"name":"level-legends","version":"2.0.0","type":"module","main":"server.js","scripts":{"start":"node server.js"},"dependencies":{"ws":"^8.18.0"}}
