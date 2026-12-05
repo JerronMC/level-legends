@@ -23,8 +23,8 @@ const mon=s=>MC[s]||(MC[s]=genMon(s));
 const BG=[['#2a5a2a','#173a17'],['#1a1a26','#0d0d14'],['#3a3a3a','#222'],['#2a1a3a','#150d22'],['#9ad','#456'],['#5a1a0a','#2a0a05'],['#2a2a4a','#141428'],['#4a2a1a','#241008'],['#0a0a1a','#000'],['#4a4a2a','#262612']];
 const send=o=>ws&&ws.readyState==1&&ws.send(JSON.stringify(o));
 function toast(s){const d=document.createElement('div');d.className='t';d.textContent=s;document.body.append(d);setTimeout(()=>d.remove(),3000)}
-function loginUI(){E($('#app'),`<div style=text-align:center><img src=logo.png width=280 style="max-width:90%"><div class=p><input id=su placeholder="Server wss://..." value="${localStorage[SVK]||DEF}"><input id=u placeholder=Username maxlength=16 value="${localStorage.ll_u||''}"><input id=pw type=password placeholder=Password><br><button class=g onclick="auth('login')">Login</button><button onclick="auth('reg')">Create account</button></div></div>`)}
-function auth(t,tk){const s=$('#su').value.trim();localStorage[SVK]=s;try{ws=new WebSocket(s)}catch(e){return toast('Bad server URL')}
+function loginUI(){E($('#app'),`<div style=text-align:center><img src=logo.png width=280 style="max-width:90%"><div class=p><input id=u placeholder=Username maxlength=16><input id=pw type=password placeholder=Password><br><button class=g onclick="auth('login')">Login</button><button onclick="auth('reg')">Create account</button></div></div>`);$('#u').value=localStorage.ll_u||''}
+function auth(t,tk){const s=DEF;try{ws=new WebSocket(s)}catch(e){return toast('Bad server URL')}
 const w=ws;w.onopen=()=>send(tk?{t:'tok',u:localStorage.ll_u,k:tk}:{t,u:$('#u').value,p:$('#pw').value});
 w.onmessage=e=>H(JSON.parse(e.data));w.onerror=()=>toast('Server unreachable (free hosts need ~1 min to wake)');w.onclose=()=>{if(w===ws&&P){P=null;clearInterval(pi);toast('Disconnected');loginUI()}}}
 function out(){localStorage.removeItem('ll_k');ws.close()}
