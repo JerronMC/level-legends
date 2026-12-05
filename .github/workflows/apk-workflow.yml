@@ -3,27 +3,55 @@ on:
   workflow_dispatch: {}
   push:
     branches: [main]
+
 jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
-        with: {node-version: 20}
+        with:
+          node-version: 20
+
       - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: 17}
-      - run: |
-          mkdir www && cp index.html logo.png www/
-          npm i --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Prepare web app
+        run: |
+          mkdir -p www
+          cp index.html core.js logo.png www/
+
+      - name: Install and add Android
+        run: |
+          npm i --no-save \
+            @capacitor/core@6 \
+            @capacitor/cli@6 \
+            @capacitor/android@6
           npx cap add android
-          mkdir -p assets
-          convert logo.png -resize 1024x1024 assets/icon-only.png
-          convert logo.png -resize 620x620 -background none -gravity center -extent 1024x1024 assets/icon-foreground.png
-          convert -size 1024x1024 xc:'#01010f' assets/icon-background.png
-          npx --yes @capacitor/assets@3.0.5 generate --android
-          sed -i 's/versionCode 1/versionCode 2/; s/versionName "1.0"/versionName "2.0"/' android/app/build.gradle
+
+      - name: Generate Android icons
+        run: |
+          npx --yes @capacitor/assets@3.0.5 generate --android \
+            --iconBackgroundColor '#01010f' \
+            --iconBackgroundColorDark '#01010f' \
+            --logoPath logo.png
+
+      - name: Update app version
+        run: |
+          sed -i \
+            's/versionCode 1/versionCode 2/; s/versionName "1.0"/versionName "2.0"/' \
+            android/app/build.gradle
+
+      - name: Sync and build APK
+        run: |
           npx cap sync android
-          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
       - uses: actions/upload-artifact@v4
         with:
           name: LevelLegends-apk
