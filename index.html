@@ -1,0 +1,85 @@
+<!DOCTYPE html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Level Legends</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel=stylesheet>
+<style>*{box-sizing:border-box;margin:0}body{background:#0b0a14;color:#e8e6ff;font:10px/1.6 "Press Start 2P",monospace;user-select:none;-webkit-tap-highlight-color:transparent;padding:6px;max-width:700px;margin:auto}
+img,canvas{image-rendering:pixelated}button,input,select{font:inherit;color:inherit;background:#1d1a33;border:3px solid #4a4580;padding:9px;margin:2px;max-width:100%}
+button{cursor:pointer;background:#3a2f7a;touch-action:manipulation}button:active{transform:translateY(2px)}.g{background:#b8860b!important;border-color:#ffd23f!important}.r{background:#8a1c2b!important}
+.p{border:3px solid #4a4580;background:#15122a;padding:10px;margin:6px 0}#nav{display:flex;overflow-x:auto;position:sticky;top:0;background:#0b0a14;z-index:5}#nav button{white-space:nowrap;flex:0 0 auto}
+.bar{height:10px;background:#000;border:2px solid #4a4580}.bar i{display:block;height:100%}.bd{background:#b8860b;padding:1px 4px;margin-left:4px;font-size:8px}
+.t{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#3a2f7a;border:3px solid #ffd23f;padding:10px;z-index:9;max-width:90%;text-align:center}</style></head>
+<body><div id=app></div><script>
+const DEF=(/github\.io|localhost$/.test(location.hostname)||location.protocol=='file:')?'wss://YOUR-SERVER.onrender.com':(location.protocol=='https:'?'wss://':'ws://')+location.host;
+const $=s=>document.querySelector(s),E=(e,h)=>e.innerHTML=h,SVK='ll_srv';
+let ws,P,D,I,f,R,ADM,N=0,ANN=[],MOTD='',pi,cur='Home';
+const TB=['Home','Dungeons','Shop','Duel','Team','Ranks','Codes'];
+const RK=[['Novice',0],['Fighter',10],['Elite',25],['Master',50],['Grandmaster',100],['Legend',200],['Mythical',400],['Divine',700]],rk=l=>RK.filter(r=>l>=r[1]).pop()[0];
+const PAL={r:'#e33',y:'#fc2',w:'#fff',b:'#39f',g:'#999',n:'#a63',k:'#222',o:'#f80'};
+const IC={sword:['.......w','......ww','.....ww.','n...ww..','.n.ww...','..nw....','..nn....','.nn.n...'],coin:['..yyyy..','.yooooy.','yoyyyyoy','yoyooyoy','yoyooyoy','yoyyyyoy','.yooooy.','..yyyy..'],crown:['y..yy..y','yy.yy.yy','yyyyyyyy','yyryyryy','yyyyyyyy','oooooooo','........','........'],user:['..nnnn..','.nwwwwn.','.nwkwkn.','..wwww..','.bbbbbb.','bbbbbbbb','b.bbbb.b','..b..b..'],star:['...yy...','...yy...','yyyyyyyy','.yyyyyy.','..yyyy..','..yyyy..','.yy..yy.','yy....yy']};
+function px(m){const c=document.createElement('canvas');c.width=8;c.height=8;const x=c.getContext('2d');m.forEach((r,j)=>[...r].forEach((h,i)=>{if(PAL[h]){x.fillStyle=PAL[h];x.fillRect(i,j,1,1)}}));return c}
+const ICC={},ic=n=>`<img src="${ICC[n]||(ICC[n]=px(IC[n]).toDataURL())}" width=16 height=16>`,HERO=px(IC.user),SW=px(IC.sword),MC={};
+function genMon(s){let q=s*7919+13;const r=()=>(q=(q*16807)%2147483647)/2147483647,c=document.createElement('canvas');c.width=c.height=10;const x=c.getContext('2d');x.fillStyle='hsl('+(s*53%360)+',60%,45%)';
+for(let j=0;j<10;j++)for(let i=0;i<5;i++){if((j>=3&&j<=7&&i>=1)||r()<(j<2||j>8?.3:.6)){x.fillRect(i,j,1,1);x.fillRect(9-i,j,1,1)}}
+x.fillStyle='#fff';x.fillRect(2,3,1,2);x.fillRect(7,3,1,2);x.fillStyle='#000';x.fillRect(2,4,1,1);x.fillRect(7,4,1,1);return c}
+const mon=s=>MC[s]||(MC[s]=genMon(s));
+const BG=[['#2a5a2a','#173a17'],['#1a1a26','#0d0d14'],['#3a3a3a','#222'],['#2a1a3a','#150d22'],['#9ad','#456'],['#5a1a0a','#2a0a05'],['#2a2a4a','#141428'],['#4a2a1a','#241008'],['#0a0a1a','#000'],['#4a4a2a','#262612']];
+const send=o=>ws&&ws.readyState==1&&ws.send(JSON.stringify(o));
+function toast(s){const d=document.createElement('div');d.className='t';d.textContent=s;document.body.append(d);setTimeout(()=>d.remove(),3000)}
+function loginUI(){E($('#app'),`<div style=text-align:center><img src=logo.png width=280 style="max-width:90%"><div class=p><input id=su placeholder="Server wss://..." value="${localStorage[SVK]||DEF}"><input id=u placeholder=Username maxlength=16 value="${localStorage.ll_u||''}"><input id=pw type=password placeholder=Password><br><button class=g onclick="auth('login')">Login</button><button onclick="auth('reg')">Create account</button></div></div>`)}
+function auth(t,tk){const s=$('#su').value.trim();localStorage[SVK]=s;try{ws=new WebSocket(s)}catch(e){return toast('Bad server URL')}
+const w=ws;w.onopen=()=>send(tk?{t:'tok',u:localStorage.ll_u,k:tk}:{t,u:$('#u').value,p:$('#pw').value});
+w.onmessage=e=>H(JSON.parse(e.data));w.onerror=()=>toast('Server unreachable (free hosts need ~1 min to wake)');w.onclose=()=>{if(w===ws&&P){P=null;clearInterval(pi);toast('Disconnected');loginUI()}}}
+function out(){localStorage.removeItem('ll_k');ws.close()}
+function shell(){E($('#app'),`<div class=p id=hud></div><div id=nav>${TB.concat(ADM?['Admin']:[]).map(t=>`<button onclick="show('${t}')">${t}</button>`).join('')}<button onclick=out()>Logout</button></div><div id=v></div>`);hud();show('Home')}
+function hud(){E($('#hud'),`${ic('user')} <b>${P.name}</b>${P.badges.map(b=>`<span class=bd>${b}</span>`).join('')}<br>Lv ${P.lvl} ${rk(P.lvl)} &nbsp; ${ic('coin')} ${P.coins}<div class=bar><i style="width:${Math.min(100,P.exp/P.need*100)}%;background:#6cf"></i></div>`)}
+function H(m){switch(m.t){
+case'err':toast(m.s);if(!P){delete localStorage.ll_k}break;
+case'ok':P=m.p;D=m.D;I=m.I;ADM=m.adm;N=m.n;ANN=m.ann;MOTD=m.motd;localStorage.ll_u=P.name;localStorage.ll_k=m.k;clearInterval(pi);pi=setInterval(()=>send({t:'ping'}),30000);shell();break;
+case'me':P=m.p;hud();if(f&&f.mode=='s'&&m.r){f.nb=P.nb;fl(230,40,'+'+m.r.x+'xp +'+m.r.c+'c','#6f6');if(m.r.up)toast('LEVEL UP! Lv '+P.lvl);f.my.mx=P.hp;f.my.hp=Math.min(P.hp,f.my.hp+Math.round(P.hp*.15));spawn()}else if(!f&&(cur=='Home'||cur=='Shop'))show(cur);break;
+case'on':N=m.n;if($('#on'))$('#on').textContent=N;break;
+case'msg':toast(m.s);break;
+case'kick':toast(m.s);delete localStorage.ll_k;break;
+case'lb':E($('#lb'),m.rows.map((r,i)=>`<div class=p style="border-color:${['#ffd23f','#ccc','#c80'][i]||'#4a4580'};${i<3?'padding:16px':''}">${i<3?ic('crown'):''} #${i+1} <b>${r.n}</b> Lv${r.l} ${rk(r.l)}${r.b.map(b=>`<span class=bd>${b}</span>`).join('')}<br>${r.v}</div>`).join('')||'No players');break;
+case'admr':$('#ao').textContent=m.s;break;
+case'q':toast('Searching for an opponent...');break;
+case'duel':startF({mode:'d',d:0,my:{hp:m.h[P.name],mx:m.h[P.name]},en:{hp:m.h[m.opp.name],mx:m.opp.hp,name:m.opp.name,human:1},opp:m.opp.name});break;
+case'd':if(f&&f.mode=='d'){f.my.hp=m.h[P.name];f.en.hp=m.h[f.opp];fl(m.by==P.name?230:70,60,(m.cr?'CRIT ':'')+m.dm,'#fff')}break;
+case'duelend':if(f){f.over=1;$('#fm').textContent=m.win==P.name?`Victory! +${m.c} coins +${m.x} XP`:'Defeat'}break;
+case'room':R=m.r;if(R.on){if(!(f&&f.mode=='t')){cur='Team';startF({mode:'t',d:R.d,en:{hp:R.hp,mx:R.mx,name:D[R.d][7],seed:R.d*3+100,boss:1}});$('#fm').textContent='Team: '+R.mem.join(', ')}}else team();break;
+case'rd':if(f&&f.mode=='t'){f.en.hp=m.hp;fl(230,50,m.dm,'#fff')}break;
+case'rend':if(f){f.over=1;$('#fm').textContent=m.win?`Boss defeated! +${m.c} coins +${m.x} XP`:'Time is up'}R=null;break}}
+function show(t){if(f)quit();cur=t;const v=$('#v');
+if(t=='Home')E(v,`<div class=p>${ic('crown')} Rank <b>${rk(P.lvl)}</b><br>ATK ${P.atk} HP ${P.hp}<br>Kills ${P.kills} Bosses ${P.bosses}<br>Dungeon cleared ${P.dun}/10<br>Duels ${P.wins}W ${P.losses}L<br>Playtime ${Math.round(P.play/60)} min<br>Online: <span id=on>${N}</span></div>${MOTD?`<div class=p>${MOTD}</div>`:''}${ANN.map(a=>`<div class=p>${ic('star')} ${a}</div>`).join('')}<div class=p>Gear: ${P.inv.map(i=>I[i].n).join(', ')||'none - visit the Shop'}</div>`);
+else if(t=='Dungeons')E(v,D.map((d,i)=>`<div class=p><b>${d[0]}</b> Lv ${d[1]}+<br>${d[6]} HP ${d[2]} ATK ${d[3]}<br>Boss ${d[7]} every 10th kill<br>${d[4]} XP, ${d[5]} coins<br>${P.lvl>=d[1]?`<button class=g onclick=solo(${i})>Enter</button>`:'Locked'}</div>`).join(''));
+else if(t=='Shop')E(v,Object.entries(I).map(([k,i])=>`<div class=p><b>${i.n}</b> ${i.t=='w'?'ATK +'+i.v:i.t=='a'?'HP +'+i.v:(i.k=='x'?'EXP':'Coin')+' +'+Math.round(i.v*100)+'%'}<br>${ic('coin')} ${i.p} ${P.inv.includes(k)?'<b>OWNED</b>':`<button onclick="send({t:'buy',id:'${k}'})">Buy</button>`}</div>`).join(''));
+else if(t=='Duel')E(v,`<div class=p>Fight a real online player with your own stats.<br>ATK ${P.atk} HP ${P.hp}<br><button class=g onclick="send({t:'q1'})">Find match</button><button onclick="send({t:'q0'})">Cancel</button></div>`);
+else if(t=='Team')team();
+else if(t=='Ranks'){E(v,`<select onchange="send({t:'lb',k:this.value})">${[['lvl','Highest Level'],['coins','Coins Earned'],['kills','Monsters'],['bosses','Bosses'],['dun','Dungeon'],['play','Playtime']].map(a=>`<option value=${a[0]}>${a[1]}</option>`).join('')}</select><div id=lb></div>`);send({t:'lb',k:'lvl'})}
+else if(t=='Codes')E(v,`<div class=p>Redeem code<br><input id=cd maxlength=16><button class=g onclick="send({t:'code',c:$('#cd').value})">Redeem</button></div>`);
+else if(t=='Admin')E(v,`<div class=p><select id=ac>${ADM.map(c=>`<option>${c}</option>`).join('')}</select><input id=an placeholder="n = player or code"><input id=av placeholder="v = value"><button class=g onclick="send({t:'adm',c:$('#ac').value,a:{n:$('#an').value,v:$('#av').value}})">Run</button><pre id=ao style="white-space:pre-wrap;word-break:break-all"></pre></div>`)}
+function team(){if(cur!='Team'||f)return;E($('#v'),R?`<div class=p>Room <b>${R.id}</b> - ${D[R.d][0]}<br>${R.mem.join(', ')}<br>${R.host==P.name&&!R.on?`<button class=g onclick="send({t:'rs'})">Start</button>`:''}<button class=r onclick="send({t:'rl'});R=null;team()">Leave</button></div>`:`<div class=p>Host a team dungeon (max 4)<br><select id=td>${D.map((d,i)=>P.lvl>=d[1]?`<option value=${i}>${d[0]}</option>`:'').join('')}</select><button class=g onclick="send({t:'rm',d:+$('#td').value})">Host</button></div><div class=p>Join with code<br><input id=rid maxlength=4 size=6><button onclick="send({t:'rj',id:$('#rid').value})">Join</button></div>`)}
+function fightUI(){E($('#v'),`<canvas id=cv width=320 height=180 style="width:100%;border:3px solid #4a4580"></canvas><div id=fm></div><div><button class=g id=ba>Attack</button><button id=bh>Heavy</button><button id=bd>Dodge</button><button class=r id=bx>Leave</button></div>`);
+$('#ba').onpointerdown=()=>act('a');$('#bh').onpointerdown=()=>act('h');$('#bd').onpointerdown=()=>act('d');$('#bx').onclick=()=>{quit();show('Home')}}
+function startF(o){if(f)quit();f=Object.assign({fl:[],cd:{a:0,h:0,d:0},dgt:0,lunge:0},o);fightUI();f.iv=setInterval(()=>{tick();draw()},33)}
+function quit(){if(f){clearInterval(f.iv);if((f.mode=='d'||f.mode=='t')&&!f.over)send({t:'q0'});if(f.mode=='t')R=null;f=null}}
+const fl=(x,y,s,c)=>f&&f.fl.push({x,y,s,c,t:Date.now()});
+function solo(d){startF({mode:'s',d,my:{hp:P.hp,mx:P.hp},nb:P.nb});spawn()}
+function spawn(){const d=D[f.d],b=f.nb,h=d[2]*(b?5:1);f.en={hp:h,mx:h,name:b?d[7]:d[6],seed:f.d*3+(b?100:0),boss:b};f.ready=Date.now()+(b?2700:800);f.ea=f.ready+800;f.wait=0}
+function act(a){if(!f||f.over)return;const n=Date.now(),c=f.cd;
+if(a=='d'){if(n<c.d)return;c.d=n+1500;f.dgt=n+500;if(f.mode!='s')send({t:'dg'});return}
+const hv=a=='h';if(n<c.a||(hv&&n<c.h))return;
+if(f.mode=='s'){if(f.wait||n<f.ready)return;c.a=n+450;if(hv)c.h=n+2500;f.lunge=n+150;let d=P.atk*(hv?1.8:1)*(.85+Math.random()*.3);const cr=Math.random()<.1;if(cr)d*=2;d=Math.max(1,Math.round(d));f.en.hp-=d;fl(230,60,(cr?'CRIT ':'')+d,cr?'#ff0':'#fff');if(f.en.hp<=0){f.wait=1;f.wt=n+1600;send({t:'kill',d:f.d})}}
+else{c.a=n+450;if(hv)c.h=n+2500;f.lunge=n+150;send({t:f.mode=='d'?'hit':'rh',heavy:hv})}}
+function tick(){const n=Date.now();f.fl=f.fl.filter(a=>n-a.t<900);if(f.mode!='s')return;
+if(f.wait){if(n>f.wt)spawn();return}
+if(n>f.ready&&n>f.ea){f.ea=n+(f.en.boss?1400:1200);if(n<f.dgt)fl(70,60,'Dodge','#6cf');else{const dm=Math.round(D[f.d][3]*(.8+Math.random()*.4)*(f.en.boss?1.6:1));f.my.hp-=dm;fl(70,60,'-'+dm,'#f55')}}
+if(f.my.hp<=0){f.my.hp=f.my.mx;f.nb=P.nb;toast('Defeated - try again');spawn()}}
+function draw(){const c=$('#cv');if(!c||!f)return;const x=c.getContext('2d'),n=Date.now(),b=BG[f.d%10],bob=Math.sin(n/200)*2,lg=f.lunge>n?20:0;x.imageSmoothingEnabled=false;
+x.fillStyle=b[0];x.fillRect(0,0,320,110);x.fillStyle=b[1];x.fillRect(0,110,320,70);x.fillStyle='rgba(255,255,255,.15)';for(let i=0;i<30;i++)x.fillRect((i*97+f.d*13)%320,(i*53)%100,2,2);
+if(f.mode!='t'){x.drawImage(HERO,50+lg,80+bob,48,48);x.drawImage(SW,92+lg,84+bob,32,32)}
+const e=f.en,s=e.boss?96:60;x.save();x.globalAlpha=(f.mode=='s'&&n<f.ready)?(Math.floor(n/100)%2?.4:1):1;
+if(e.human){x.translate(270,0);x.scale(-1,1);x.drawImage(HERO,50,80+bob,48,48)}else x.drawImage(mon(e.seed),210,125-s+bob,s,s);x.restore();
+x.font='8px monospace';x.fillStyle='#fff';const bar=(X,h,m,nm)=>{x.fillStyle='#000';x.fillRect(X,6,100,8);x.fillStyle='#e33';x.fillRect(X,6,100*Math.max(0,h)/m,8);x.fillStyle='#fff';x.fillText(nm,X,24)};
+if(f.my)bar(10,f.my.hp,f.my.mx,P.name);bar(210,e.hp,e.mx,e.name);
+f.fl.forEach(a=>{x.fillStyle=a.c;x.fillText(a.s,a.x,a.y-(n-a.t)/20)})}
+onkeydown=e=>{const k=e.key.toLowerCase();if(k=='j'||k==' ')act('a');if(k=='k')act('h');if(k=='l')act('d')};
+loginUI();if(localStorage.ll_k&&localStorage.ll_u)auth(0,localStorage.ll_k);
+</script></body></html>
