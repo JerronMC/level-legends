@@ -14,8 +14,8 @@ const need=l=>Math.floor(50*Math.pow(l,1.5));
 const bon=u=>{let w=0,a=0,x=0,c=0;for(const i of u.inv){const t=I[i];if(!t)continue;if(t.t=='w')w=Math.max(w,t.v);else if(t.t=='a')a=Math.max(a,t.v);else if(t.k=='x')x=Math.max(x,t.v);else c=Math.max(c,t.v)}return{w,a,x,c}};
 const hp=u=>100+u.lvl*25+bon(u).a,atk=u=>8+u.lvl*4+bon(u).w;
 const addxp=(u,x)=>{u.exp+=x;while(u.lvl<1000&&u.exp>=need(u.lvl)){u.exp-=need(u.lvl);u.lvl++}if(u.lvl>=1000)u.exp=0};
-const fresh=()=>({lvl:1,exp:0,coins:0,ce:0,kills:0,bosses:0,dun:0,dk:0,inv:[],wins:0,losses:0,play:0});
-const pub=u=>({name:u.name,lvl:u.lvl,exp:u.exp,need:need(u.lvl),coins:u.coins,kills:u.kills,bosses:u.bosses,dun:u.dun,badges:u.badges,inv:u.inv,wins:u.wins,losses:u.losses,play:u.play,hp:hp(u),atk:atk(u),nb:u.dk%10==9});
+const fresh=()=>({lvl:1,exp:0,coins:0,ce:0,kills:0,bosses:0,dun:0,dk:0,dl:0,ds:0,inv:[],wins:0,losses:0,play:0});
+const pub=u=>({name:u.name,lvl:u.lvl,exp:u.exp,need:need(u.lvl),coins:u.coins,kills:u.kills,bosses:u.bosses,dun:u.dun,badges:u.badges,inv:u.inv,wins:u.wins,losses:u.losses,play:u.play,hp:hp(u),atk:atk(u),nb:u.dk%10==9,fl:u.dk%10+1,cu:u.cu||[0,0,0,0],dr:u.dl!=Math.floor(Date.now()/864e5),ds:u.ds||0});
 const snd=(w,o)=>w.readyState==1&&w.send(JSON.stringify(o)),bc=o=>on.forEach(w=>snd(w,o));
 const kick=(n,s)=>{const w=on.get(n);if(w){snd(w,{t:'kick',s});w.close()}};
 const me=(w,u,x)=>snd(w,Object.assign({t:'me',p:pub(u)},x));
@@ -81,10 +81,10 @@ if(m.t=='reg'||m.t=='login'||m.t=='tok'){if(w.u)return;const n=String(m.u||'');
 const u=w.u&&DB.users[w.u];if(!u)throw'Login first';
 switch(m.t){
 case'ping':{const n=Date.now();u.play+=Math.min(40,Math.round((n-w.lp)/1000));w.lp=n;snd(w,{t:'on',n:on.size});sv();break}
-case'kill':{if(u.frozen)throw'Account frozen';const d=D[m.d];if(!d||u.lvl<d[1])throw'Locked';const n=Date.now(),b=u.dk%10==9;if(n-(w.lk||0)<(b?2500:700))break;w.lk=n;const k=bon(u),x=Math.round(d[4]*(b?8:1)*DB.ev.xp*(1+k.x)),c=Math.round(d[5]*(b?8:1)*DB.ev.coin*(1+k.c)),lv=u.lvl;u.dk++;u.kills++;if(b){u.bosses++;u.dun=Math.max(u.dun,m.d+1)}u.coins+=c;u.ce+=c;addxp(u,x);me(w,u,{r:{x,c,b,up:u.lvl>lv}});sv();break}
+case'kill':{if(u.frozen)throw'Account frozen';const d=D[m.d];if(!d||u.lvl<d[1])throw'Locked';const n=Date.now(),b=u.dk%10==9;if(n-(w.lk||0)<(b?2500:700))break;w.lk=n;const tr=Math.random()<.03,k=bon(u),x=Math.round(d[4]*(b?8:1)*DB.ev.xp*(1+k.x)),c=Math.round(d[5]*(b?8:1)*DB.ev.coin*(1+k.c)*(tr?10:1)),lv=u.lvl;u.dk++;u.kills++;if(b){u.bosses++;u.dun=Math.max(u.dun,m.d+1)}u.coins+=c;u.ce+=c;addxp(u,x);me(w,u,{r:{x,c,b,tr,up:u.lvl>lv}});sv();break}
 case'buy':{if(!Object.hasOwn(I,m.id))throw'No item';const i=I[m.id];if(u.inv.includes(m.id))throw'Already owned';if(u.coins<i.p)throw'Not enough coins';u.coins-=i.p;u.inv.push(m.id);me(w,u);snd(w,{t:'msg',s:'Bought '+i.n});sv();break}
 case'code':{const k=String(m.c||'').toUpperCase(),c=Object.hasOwn(DB.codes,k)&&DB.codes[k];if(!c)throw'Invalid code';if(c.used.includes(u.name)||c.used.length>=c.max)throw'Code unavailable';c.used.push(u.name);u.coins+=c.c;u.ce+=c.c;addxp(u,c.x);if(c.i&&I[c.i]&&!u.inv.includes(c.i))u.inv.push(c.i);me(w,u);snd(w,{t:'msg',s:'Code redeemed'});sv();break}
-case'lb':{const k={lvl:'lvl',coins:'ce',kills:'kills',bosses:'bosses',dun:'dun',play:'play'}[m.k]||'lvl';snd(w,{t:'lb',rows:Object.values(DB.users).filter(x=>!x.banned).sort((a,b)=>b[k]-a[k]||b.lvl-a.lvl).slice(0,20).map(x=>({n:x.name,v:x[k],l:x.lvl,b:x.badges}))});break}
+case'lb':{const k={lvl:'lvl',coins:'ce',kills:'kills',bosses:'bosses',dun:'dun',play:'play'}[m.k]||'lvl';snd(w,{t:'lb',rows:Object.values(DB.users).filter(x=>!x.banned).sort((a,b)=>b[k]-a[k]||b.lvl-a.lvl).slice(0,20).map(x=>({n:x.name,v:x[k],l:x.lvl,b:x.badges,cu:x.cu||[0,0,0,0]}))});break}
 case'q1':{if(w.m||w.r||q1.includes(w))break;if(u.frozen)throw'Frozen';const o=q1.shift();if(o)duel(o,w);else{q1.push(w);snd(w,{t:'q'})}break}
 case'q0':case'rl':leave(w);break;
 case'hit':{const s=w.m;if(!s||s.over)break;const k=swing(w,u,m);if(!k)break;const o=s.a===w?s.b:s.a;let[dm,c]=k;if(o.dg>Date.now())dm=Math.max(1,Math.round(dm*.3));s.h[o.u]-=dm;const out={t:'d',h:s.h,by:w.u,dm,cr:c};snd(s.a,out);snd(s.b,out);if(s.h[o.u]<=0)endDuel(s,w);break}
@@ -94,6 +94,8 @@ case'rj':{if(w.r||w.m)throw'Busy';const r=rooms[String(m.id||'').toUpperCase()];
 case'rs':{const r=rooms[w.r];if(!r||r.host!==u.name||r.on)break;r.on=1;r.mx=r.hp=D[r.d][2]*8*r.mem.length;r.to=setTimeout(()=>endRoom(r,0),180000);rb(r,{t:'room',r:rv(r)});break}
 case'rh':{const r=rooms[w.r];if(!r||!r.on||r.over||u.frozen)break;const k=swing(w,u,m);if(!k)break;r.hp-=k[0];rb(r,{t:'rd',hp:Math.max(0,r.hp),by:u.name,dm:k[0]});if(r.hp<=0)endRoom(r,1);break}
 case'code2':break;
+case'cu':{const c=m.cu,L=[8,6,8,4];if(!Array.isArray(c)||c.length!=4||c.some((v,i)=>!Number.isInteger(v)||v<0||v>=L[i]))throw'Bad look';u.cu=c;me(w,u);sv();break}
+case'daily':{const d=Math.floor(Date.now()/864e5);if(u.dl==d)throw'Already claimed today';u.ds=u.dl==d-1?(u.ds||0)%7+1:1;u.dl=d;const c=Math.round(100*u.ds*(1+u.lvl/10)),x=Math.round(50*u.ds*(1+u.lvl/10));u.coins+=c;u.ce+=c;addxp(u,x);me(w,u);snd(w,{t:'msg',s:'Daily day '+u.ds+': +'+c+' coins, +'+x+' XP'});sv();break}
 case'adm':{if(u.name!='Jerron')throw'Forbidden';if(!Object.hasOwn(A,m.c))throw'Unknown command';const a=m.a||{};snd(w,{t:'admr',s:String(await A[m.c](a,w))});if(Object.hasOwn(DB.users,a.n)&&on.get(a.n))me(on.get(a.n),DB.users[a.n]);sv();break}}}
 
 function conn(w){w.c=0;const iv=setInterval(()=>w.c=0,1000);
